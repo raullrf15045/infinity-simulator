@@ -1,0 +1,1325 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>INFINITY SIMULATOR 2.0</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #070b16;
+  --panel: #0f1729;
+  --panel2: #141f35;
+  --border: rgba(255,255,255,0.08);
+  --border-hover: rgba(103,232,255,0.35);
+  --text: #eef2ff;
+  --muted: #8b9bb8;
+  --cyan: #67e8ff;
+  --violet: #a78bfa;
+  --pink: #f472b6;
+  --gold: #fbbf24;
+  --green: #34d399;
+  --orange: #fb923c;
+  --red: #f87171;
+  --glow: 0 0 24px rgba(103,232,255,0.25);
+  --radius: 16px;
+  --radius-sm: 12px;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body {
+  height: 100%;
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Outfit', system-ui, sans-serif;
+  overflow-x: hidden;
+}
+body {
+  background:
+    radial-gradient(ellipse 80% 50% at 50% -20%, #1a2a55 0%, transparent 55%),
+    radial-gradient(ellipse 60% 40% at 80% 100%, #1a1040 0%, transparent 50%),
+    var(--bg);
+}
+header {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 10px 16px;
+  background: rgba(7,11,22,0.85);
+  backdrop-filter: blur(20px);
+  border-bottom: 1px solid var(--border);
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 900;
+  font-size: clamp(15px, 2.2vw, 20px);
+  letter-spacing: 0.5px;
+}
+.brand .logo {
+  width: 34px; height: 34px;
+  background: linear-gradient(135deg, var(--cyan), var(--violet));
+  border-radius: 10px;
+  display: grid; place-items: center;
+  font-size: 18px;
+  box-shadow: var(--glow);
+}
+.brand span { color: var(--cyan); }
+.ver {
+  font-size: 10px;
+  font-weight: 800;
+  background: linear-gradient(90deg, var(--violet), var(--pink));
+  padding: 2px 8px;
+  border-radius: 20px;
+  letter-spacing: 0.5px;
+}
+.hud {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.stat {
+  background: var(--panel2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 6px 12px;
+  min-width: 78px;
+  transition: border-color .2s, transform .15s;
+}
+.stat:hover { border-color: var(--border-hover); transform: translateY(-1px); }
+.stat small {
+  display: block;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.stat b { font-size: 15px; font-weight: 800; }
+.stat.coins b { color: var(--gold); }
+.stat.gems b { color: var(--cyan); }
+.stat.power b { color: var(--violet); }
+.stat.cps b { color: var(--green); }
+.icon-btn {
+  width: 38px; height: 38px;
+  border: 1px solid var(--border);
+  background: var(--panel2);
+  border-radius: 10px;
+  color: var(--text);
+  font-size: 16px;
+  cursor: pointer;
+  display: grid; place-items: center;
+  transition: .15s;
+}
+.icon-btn:hover { border-color: var(--border-hover); background: #1a2740; }
+main {
+  max-width: 1500px;
+  margin: 0 auto;
+  padding: 14px 12px 50px;
+}
+.layout {
+  display: grid;
+  grid-template-columns: 1fr 300px;
+  gap: 14px;
+}
+@media (max-width: 1000px) {
+  .layout { grid-template-columns: 1fr; }
+}
+.game-wrap {
+  position: relative;
+  border-radius: 20px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  background: #0a1525;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.4);
+}
+#world {
+  width: 100%;
+  height: min(52vh, 520px);
+  display: block;
+  cursor: crosshair;
+  touch-action: none;
+}
+.overlay-tag {
+  position: absolute;
+  z-index: 5;
+  background: rgba(8,15,30,0.8);
+  backdrop-filter: blur(8px);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 7px 12px;
+  font-size: 12px;
+  font-weight: 800;
+}
+.world-tag { top: 12px; left: 12px; }
+.quest-tip { top: 12px; right: 12px; max-width: 200px; font-weight: 600; color: var(--cyan); }
+.controls-tip {
+  bottom: 12px; left: 12px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.combo-display {
+  position: absolute;
+  top: 50%; left: 50%;
+  transform: translate(-50%, -50%) scale(0.6);
+  font-size: 48px;
+  font-weight: 900;
+  color: #fff;
+  text-shadow: 0 0 30px var(--gold), 0 4px 0 #000;
+  opacity: 0;
+  pointer-events: none;
+  z-index: 15;
+  transition: opacity .12s, transform .12s;
+}
+.combo-display.show {
+  opacity: 1;
+  transform: translate(-50%, -50%) scale(1);
+}
+.crit-flash {
+  position: absolute; inset: 0;
+  background: #fff;
+  opacity: 0;
+  pointer-events: none;
+  z-index: 8;
+  transition: opacity .06s;
+}
+.sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.card {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 14px;
+  transition: border-color .2s;
+}
+.card:hover { border-color: rgba(255,255,255,0.12); }
+.card h3 {
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.3px;
+  margin-bottom: 8px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.player-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.avatar {
+  width: 54px; height: 54px;
+  border-radius: 14px;
+  background: linear-gradient(145deg, #4b86c9, #7753b8);
+  display: grid; place-items: center;
+  font-size: 28px;
+  box-shadow: inset 0 0 0 2px rgba(255,255,255,0.15);
+  flex-shrink: 0;
+}
+.player-info { flex: 1; min-width: 0; }
+.player-info .name {
+  font-weight: 800;
+  font-size: 16px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.player-info .sub {
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 1px;
+}
+.xp-bar {
+  height: 7px;
+  background: rgba(255,255,255,0.08);
+  border-radius: 10px;
+  overflow: hidden;
+  margin-top: 7px;
+}
+.xp-bar i {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, var(--cyan), var(--violet));
+  border-radius: 10px;
+  transition: width .4s cubic-bezier(0.22,1,0.36,1);
+}
+.xp-text {
+  font-size: 10px;
+  color: var(--muted);
+  margin-top: 4px;
+}
+.stats-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+.stats-grid .cell {
+  background: rgba(255,255,255,0.04);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 8px 10px;
+  text-align: center;
+}
+.stats-grid .cell b {
+  display: block;
+  font-size: 16px;
+  font-weight: 800;
+}
+.stats-grid .cell span {
+  font-size: 10px;
+  color: var(--muted);
+  font-weight: 600;
+}
+.progress-bar-wrap {
+  height: 8px;
+  background: rgba(255,255,255,0.08);
+  border-radius: 10px;
+  overflow: hidden;
+  margin: 6px 0 4px;
+}
+.progress-bar-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--cyan), var(--violet));
+  border-radius: 10px;
+  transition: width .35s;
+}
+.btn {
+  border: none;
+  border-radius: 11px;
+  padding: 9px 14px;
+  font-family: inherit;
+  font-weight: 800;
+  font-size: 13px;
+  cursor: pointer;
+  color: #0a1220;
+  background: linear-gradient(135deg, var(--cyan), #8b7cf7);
+  box-shadow: 0 4px 0 #2a3d6a, 0 6px 16px rgba(103,232,255,0.15);
+  transition: transform .1s, filter .15s, box-shadow .15s;
+  white-space: nowrap;
+}
+.btn:hover:not(:disabled) {
+  filter: brightness(1.1);
+  transform: translateY(-1px);
+  box-shadow: 0 5px 0 #2a3d6a, 0 8px 20px rgba(103,232,255,0.25);
+}
+.btn:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 #2a3d6a;
+}
+.btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+  filter: grayscale(0.6);
+  box-shadow: none;
+}
+.btn.gold {
+  background: linear-gradient(135deg, #fde68a, #f59e0b);
+  box-shadow: 0 4px 0 #92540a;
+}
+.btn.gold:hover:not(:disabled) { box-shadow: 0 5px 0 #92540a, 0 8px 20px rgba(251,191,36,0.25); }
+.btn.green {
+  background: linear-gradient(135deg, #6ee7b7, #10b981);
+  box-shadow: 0 4px 0 #065f46;
+}
+.btn.pink {
+  background: linear-gradient(135deg, #f9a8d4, #ec4899);
+  box-shadow: 0 4px 0 #9d174d;
+}
+.btn.ghost {
+  background: rgba(255,255,255,0.06);
+  color: var(--text);
+  border: 1px solid var(--border);
+  box-shadow: none;
+}
+.btn.ghost:hover:not(:disabled) {
+  background: rgba(255,255,255,0.1);
+  border-color: var(--border-hover);
+  box-shadow: none;
+}
+.btn.full { width: 100%; }
+.btn.sm { padding: 7px 11px; font-size: 12px; }
+.tabs {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin: 14px 0 12px;
+}
+.tab {
+  border: 1px solid var(--border);
+  background: var(--panel);
+  color: var(--muted);
+  border-radius: 11px;
+  padding: 9px 14px;
+  font-family: inherit;
+  font-weight: 700;
+  font-size: 13px;
+  cursor: pointer;
+  transition: .18s;
+}
+.tab:hover { color: var(--text); background: var(--panel2); }
+.tab.active {
+  background: linear-gradient(135deg, #1a3a5c, #3a2a6a);
+  border-color: rgba(103,232,255,0.4);
+  color: #fff;
+  box-shadow: 0 4px 16px rgba(103,232,255,0.12);
+}
+.pages { display: grid; gap: 12px; }
+.page { display: none; }
+.page.active {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+}
+@media (max-width: 800px) {
+  .page.active { grid-template-columns: 1fr; }
+}
+.page .wide { grid-column: 1 / -1; }
+.row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 0;
+  border-bottom: 1px solid var(--border);
+}
+.row:last-child { border: 0; }
+.row .info strong {
+  display: block;
+  font-size: 13px;
+  font-weight: 700;
+}
+.row .info small {
+  display: block;
+  font-size: 11px;
+  color: var(--muted);
+  margin-top: 2px;
+}
+.badge {
+  display: inline-block;
+  font-size: 10px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 20px;
+  border: 1px solid rgba(103,232,255,0.3);
+  color: var(--cyan);
+  margin-left: 4px;
+}
+.grid-pets {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  gap: 8px;
+  margin-top: 10px;
+}
+.pet-card {
+  background: rgba(255,255,255,0.03);
+  border: 1px solid var(--border);
+  border-radius: 13px;
+  padding: 12px 8px;
+  text-align: center;
+  transition: .2s;
+  cursor: default;
+}
+.pet-card:hover {
+  border-color: var(--border-hover);
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px rgba(0,0,0,0.2);
+}
+.pet-card .emoji { font-size: 32px; line-height: 1.2; }
+.pet-card b { display: block; font-size: 12px; margin: 4px 0 2px; }
+.pet-card small { font-size: 10px; color: var(--muted); }
+.rarity-common { border-color: #64748b; }
+.rarity-uncommon { border-color: #22c55e; }
+.rarity-rare { border-color: #3b82f6; }
+.rarity-epic { border-color: #a855f7; }
+.rarity-legendary { border-color: #eab308; box-shadow: 0 0 14px rgba(234,179,8,0.2); }
+.rarity-mythic { border-color: #ec4899; box-shadow: 0 0 16px rgba(236,72,153,0.25); }
+.inv-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(88px, 1fr));
+  gap: 8px;
+  margin-top: 10px;
+}
+.inv-slot {
+  background: rgba(255,255,255,0.04);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 10px 6px;
+  text-align: center;
+  font-size: 12px;
+}
+.toast {
+  position: fixed;
+  bottom: 28px;
+  left: 50%;
+  transform: translateX(-50%) translateY(20px);
+  background: rgba(15,23,41,0.95);
+  border: 1px solid rgba(103,232,255,0.35);
+  color: #fff;
+  padding: 12px 22px;
+  border-radius: 14px;
+  font-weight: 700;
+  font-size: 14px;
+  z-index: 200;
+  box-shadow: 0 12px 40px rgba(0,0,0,0.5);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .3s, transform .3s;
+  max-width: 90vw;
+  text-align: center;
+}
+.toast.show {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+.modal-bg {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.75);
+  z-index: 300;
+  display: none;
+  place-items: center;
+  padding: 20px;
+  backdrop-filter: blur(6px);
+}
+.modal-bg.show { display: grid; }
+.modal-box {
+  background: var(--panel);
+  border: 1px solid rgba(103,232,255,0.25);
+  border-radius: 20px;
+  padding: 24px;
+  max-width: 460px;
+  width: 100%;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+}
+.modal-box h2 {
+  font-size: 20px;
+  margin-bottom: 12px;
+  color: var(--cyan);
+}
+.modal-box p {
+  color: var(--muted);
+  line-height: 1.55;
+  margin-bottom: 10px;
+  font-size: 14px;
+}
+.modal-box ul {
+  margin: 10px 0 16px 18px;
+  color: #aab8d0;
+  font-size: 13px;
+}
+.modal-box li { margin-bottom: 6px; }
+@keyframes floatUp {
+  0% { opacity: 1; transform: translateY(0) scale(1); }
+  100% { opacity: 0; transform: translateY(-70px) scale(1.25); }
+}
+.float-num {
+  position: fixed;
+  pointer-events: none;
+  z-index: 40;
+  font-weight: 900;
+  animation: floatUp 0.85s forwards;
+}
+.muted { color: var(--muted); font-size: 12px; line-height: 1.45; }
+.save-flash {
+  font-size: 11px;
+  color: var(--green);
+  opacity: 0;
+  transition: opacity .4s;
+  margin-left: 6px;
+}
+.save-flash.show { opacity: 1; }
+input[type="text"] {
+  background: var(--panel2);
+  border: 1px solid var(--border);
+  color: var(--text);
+  padding: 8px 12px;
+  border-radius: 10px;
+  font-family: inherit;
+  font-weight: 700;
+  font-size: 13px;
+  width: 140px;
+  outline: none;
+}
+input[type="text"]:focus { border-color: var(--cyan); }
+.rebirth-display {
+  text-align: center;
+  padding: 16px 0;
+}
+.rebirth-display .big {
+  font-size: 32px;
+  font-weight: 900;
+  color: var(--cyan);
+}
+.rebirth-display .label {
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 2px;
+}
+.rebirth-display .multi {
+  font-size: 24px;
+  font-weight: 900;
+  color: var(--gold);
+  margin-top: 12px;
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <div class="logo">🧱</div>
+    <div><span>INFINITY</span> SIMULATOR <span class="ver">2.0</span><span class="save-flash" id="saveInd">💾</span></div>
+  </div>
+  <div class="hud">
+    <div class="stat coins"><small>Coins</small><b id="coins">0</b></div>
+    <div class="stat gems"><small>Gems</small><b id="gems">0</b></div>
+    <div class="stat power"><small>Power</small><b id="power">1</b></div>
+    <div class="stat cps"><small>/sec</small><b id="cps">0</b></div>
+    <button class="icon-btn" id="langBtn" title="Idioma">PT</button>
+    <button class="icon-btn" id="soundBtn" title="Som">🔊</button>
+  </div>
+</header>
+<main>
+  <div class="layout">
+    <div class="game-wrap">
+      <div class="overlay-tag world-tag" id="worldTag">🌴 STARTER ISLAND</div>
+      <div class="overlay-tag quest-tip" id="questTip">💎 Clica nos cristais!</div>
+      <div class="overlay-tag controls-tip" id="controlsTip">🖱️ Clica · WASD · Espaço · C crítico</div>
+      <div class="combo-display" id="comboText">x5 COMBO!</div>
+      <div class="crit-flash" id="critFlash"></div>
+      <canvas id="world" width="1100" height="620"></canvas>
+    </div>
+    <div class="sidebar">
+      <div class="card">
+        <div class="player-card">
+          <div class="avatar">🧑‍🚀</div>
+          <div class="player-info">
+            <div class="name" id="playerName">Explorer</div>
+            <div class="sub">Nível <span id="level">1</span> · <span id="worldName">Starter Island</span></div>
+            <div class="xp-bar"><i id="xpbar" style="width:0%"></i></div>
+            <div class="xp-text" id="xptext">0 / 100 XP</div>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <h3>📊 Stats</h3>
+        <div class="stats-grid">
+          <div class="cell"><b id="clicks">0</b><span>Clicks</span></div>
+          <div class="cell"><b id="rebirths">0</b><span>Rebirths</span></div>
+          <div class="cell"><b id="collected">0</b><span>Cristais</span></div>
+          <div class="cell"><b id="petCount">0</b><span>Pets</span></div>
+        </div>
+      </div>
+      <div class="card">
+        <h3>🎯 Objetivo</h3>
+        <div class="muted" id="objective" style="margin-bottom:4px">Recolhe 25 cristais</div>
+        <div class="progress-bar-wrap"><div class="progress-bar-fill" id="objectiveBar" style="width:0%"></div></div>
+        <div class="muted" style="font-size:11px" id="objectiveProgress">0 / 25</div>
+      </div>
+      <div class="card">
+        <h3>🎁 Bónus diário</h3>
+        <p class="muted" style="margin:6px 0 10px;font-size:12px">Reclama todos os dias para coins e gems.</p>
+        <button class="btn gold full" id="dailyBtn">Reclamar bónus</button>
+      </div>
+    </div>
+  </div>
+  <div class="tabs" id="tabs">
+    <button class="tab active" data-page="upgrades">⚡ Upgrades</button>
+    <button class="tab" data-page="pets">🐾 Pets</button>
+    <button class="tab" data-page="worlds">🌌 Mundos</button>
+    <button class="tab" data-page="quests">📜 Quests</button>
+    <button class="tab" data-page="rebirth">♻️ Rebirth</button>
+    <button class="tab" data-page="inventory">🎒 Inventário</button>
+    <button class="tab" data-page="settings">⚙️ Definições</button>
+  </div>
+  <div class="pages">
+    <div class="page active" id="upgrades">
+      <div class="card">
+        <h3>🖱️ Click Power</h3>
+        <p class="muted" style="margin-bottom:8px">Aumenta o poder de cada clique.</p>
+        <div id="clickUpgrades"></div>
+      </div>
+      <div class="card">
+        <h3>🤖 Auto Miners</h3>
+        <p class="muted" style="margin-bottom:8px">Mineram sozinhos enquanto jogas.</p>
+        <div id="miners"></div>
+      </div>
+      <div class="card wide">
+        <h3>✨ Boosts permanentes</h3>
+        <div id="perks"></div>
+      </div>
+    </div>
+    <div class="page" id="pets">
+      <div class="card">
+        <h3>🥚 Loja de Ovos</h3>
+        <p class="muted">Abre ovos para obter pets. Equipa até 3!</p>
+        <div class="grid-pets" id="eggs"></div>
+      </div>
+      <div class="card">
+        <h3>🐾 A tua coleção</h3>
+        <p class="muted">Duplicados dão bónus extra de stack.</p>
+        <div class="grid-pets" id="petsOwned"></div>
+      </div>
+    </div>
+    <div class="page" id="worlds">
+      <div class="card wide">
+        <h3>🌌 Mundos</h3>
+        <p class="muted" style="margin-bottom:10px">Cada mundo tem cristais mais valiosos.</p>
+        <div id="worldList"></div>
+      </div>
+    </div>
+    <div class="page" id="quests">
+      <div class="card">
+        <h3>📜 Quests</h3>
+        <div id="questList" style="margin-top:8px"></div>
+      </div>
+      <div class="card">
+        <h3>🏆 Achievements</h3>
+        <div id="achievements" style="margin-top:8px"></div>
+      </div>
+    </div>
+    <div class="page" id="rebirth">
+      <div class="card">
+        <h3>♻️ Máquina de Rebirth</h3>
+        <p class="muted">Reinicia o progresso em troca de gemas e multiplicador permanente.</p>
+        <div class="rebirth-display">
+          <div class="big" id="rebirthGain">0</div>
+          <div class="label">Gemas que vais receber</div>
+          <div class="multi" id="rebirthMulti">x1.00</div>
+          <div class="label">Multiplicador atual</div>
+        </div>
+        <button class="btn pink full" id="rebirthBtn">Fazer Rebirth</button>
+        <p class="muted" style="margin-top:12px;font-size:12px">Precisas de 100.000 coins. Cada rebirth aumenta o teu poder base.</p>
+      </div>
+      <div class="card">
+        <h3>💎 Upgrades de Gems</h3>
+        <div id="gemUpgrades" style="margin-top:8px"></div>
+      </div>
+    </div>
+    <div class="page" id="inventory">
+      <div class="card wide">
+        <h3>🎒 Inventário</h3>
+        <div class="inv-grid" id="inventoryItems"></div>
+      </div>
+      <div class="card wide">
+        <h3>📈 Estatísticas de vida</h3>
+        <div id="lifeStats" style="margin-top:8px"></div>
+      </div>
+    </div>
+    <div class="page" id="settings">
+      <div class="card">
+        <h3>⚙️ Definições</h3>
+        <div class="row">
+          <div class="info"><strong>Nome</strong><small>Como apareces no jogo</small></div>
+          <input type="text" id="nameInput" maxlength="16" value="Explorer">
+        </div>
+        <div class="row">
+          <div class="info"><strong>Guardar</strong><small>Guarda automaticamente</small></div>
+          <button class="btn sm" id="saveBtn">Guardar agora</button>
+        </div>
+        <div class="row">
+          <div class="info"><strong>Export / Import</strong><small>Transfere o save</small></div>
+          <div style="display:flex;gap:6px">
+            <button class="btn ghost sm" id="exportBtn">Export</button>
+            <button class="btn ghost sm" id="importBtn">Import</button>
+          </div>
+        </div>
+        <div class="row">
+          <div class="info"><strong>Reset</strong><small>Apaga todo o progresso</small></div>
+          <button class="btn ghost sm" id="resetBtn" style="color:var(--red)">Reset</button>
+        </div>
+      </div>
+      <div class="card">
+        <h3>ℹ️ Sobre</h3>
+        <p class="muted" style="margin-top:6px">
+          <strong>Infinity Simulator 2.0</strong> — versão melhorada com combos, críticos, mais mundos, pets e interface renovada.
+          Progresso guardado localmente no teu navegador.
+        </p>
+      </div>
+    </div>
+  </div>
+</main>
+<div class="toast" id="toast"></div>
+<div class="modal-bg" id="tutorial">
+  <div class="modal-box">
+    <h2>🚀 Bem-vindo ao Infinity Simulator 2.0!</h2>
+    <p>Minera cristais, evolui e explora mundos infinitos.</p>
+    <ul>
+      <li><strong>Clica</strong> nos cristais ou usa <strong>Espaço</strong></li>
+      <li>Move-te com <strong>WASD</strong> ou setas</li>
+      <li>Compra upgrades e auto-miners</li>
+      <li>Abre ovos para obter pets poderosos</li>
+      <li>Faz <strong>Rebirth</strong> para gemas permanentes</li>
+      <li>Clica rápido para fazer <strong>combos</strong> e críticos!</li>
+    </ul>
+    <button class="btn full" id="tutorialClose">Começar a aventura! 🎮</button>
+  </div>
+</div>
+<script>
+(() => {
+'use strict';
+const $ = id => document.getElementById(id);
+const fmt = n => {
+  n = Math.floor(n);
+  if (n >= 1e15) return (n/1e15).toFixed(2)+'Q';
+  if (n >= 1e12) return (n/1e12).toFixed(2)+'T';
+  if (n >= 1e9) return (n/1e9).toFixed(2)+'B';
+  if (n >= 1e6) return (n/1e6).toFixed(2)+'M';
+  if (n >= 1e3) return (n/1e3).toFixed(1)+'K';
+  return n.toLocaleString(lang==='pt'?'pt-PT':'en-US');
+};
+const worlds = [
+  {name:'Starter Island',tag:'🌴 STARTER ISLAND',cost:0,mult:1,color:'#66c98a',sky:'#8bd8f6',crystal:'#56f3ff',value:1},
+  {name:'Candy Valley',tag:'🍬 CANDY VALLEY',cost:12000,mult:2,color:'#ef9ac9',sky:'#e9b9ed',crystal:'#ff70cf',value:5},
+  {name:'Lava Kingdom',tag:'🌋 LAVA KINGDOM',cost:90000,mult:4,color:'#c76b42',sky:'#e69a6d',crystal:'#ffb04d',value:18},
+  {name:'Frost Peaks',tag:'❄️ FROST PEAKS',cost:650000,mult:8,color:'#a6d9e9',sky:'#a9d5ed',crystal:'#b9f5ff',value:65},
+  {name:'Cyber City',tag:'🌆 CYBER CITY',cost:5000000,mult:16,color:'#655db6',sky:'#5c72b8',crystal:'#c27bff',value:250},
+  {name:'Dragon Realm',tag:'🐉 DRAGON REALM',cost:40000000,mult:35,color:'#539b73',sky:'#4c9a9a',crystal:'#ffdc65',value:1000},
+  {name:'Void Abyss',tag:'🕳️ VOID ABYSS',cost:350000000,mult:80,color:'#3a2a5c',sky:'#1a1030',crystal:'#c77dff',value:4500},
+  {name:'Celestial Garden',tag:'🌸 CELESTIAL',cost:3000000000,mult:180,color:'#e8a0c8',sky:'#f0c4e0',crystal:'#ff9ed2',value:20000},
+  {name:'Infinity Core',tag:'♾️ INFINITY CORE',cost:25000000000,mult:400,color:'#2a4a6a',sky:'#0a1a2a',crystal:'#67e8ff',value:100000}
+];
+const miners = [
+  ['Tiny Bot','🤖',75,1],['Drill Buddy','⛏️',500,5],['Crystal Drone','🛸',3500,25],
+  ['Mega Extractor','🏭',22000,120],['Portal Harvester','🌀',160000,650],
+  ['Star Collector','🌟',1200000,3500],['Quantum Miner','⚛️',9000000,18000],['Cosmic Forge','🪐',70000000,95000]
+];
+const petDefs = [
+  ['Slime','🟢','Common',1.12],['Kitty','🐱','Common',1.18],['Bee','🐝','Uncommon',1.30],
+  ['Fox','🦊','Rare',1.55],['Baby Dragon','🐲','Epic',2.10],['Phoenix','🔥','Legendary',3.20],
+  ['Void Angel','😈','Mythic',5.50],['Neon Wolf','🐺','Epic',2.40],
+  ['Crystal Golem','💎','Legendary',3.80],['Infinity Spirit','✨','Mythic',7.00]
+];
+const eggs = [
+  ['Starter Egg',250,[0,1,2,3],1],
+  ['Crystal Egg',5000,[2,3,4,5,7],3],
+  ['Galaxy Egg',125000,[4,5,6,8,9],5],
+  ['Mythic Egg',2500000,[5,6,8,9],8]
+];
+const questDefs = [
+  ['Miner starter',s=>s.crystals>=25,'Recolhe 25 cristais',500],
+  ['Click champion',s=>s.clicks>=100,'Faz 100 clicks',1200],
+  ['Robot army',s=>s.miners.reduce((a,b)=>a+b,0)>=5,'Compra 5 auto miners',2500],
+  ['Pet collector',s=>s.pets.length>=3,'Abre 3 pets',3000],
+  ['World traveler',s=>s.world>=2,'Chega ao 3º mundo',5000],
+  ['Combo master',s=>s.maxCombo>=15,'Faz um combo de 15',8000],
+  ['Crit king',s=>s.crits>=50,'Faz 50 críticos',12000],
+  ['Deep explorer',s=>s.world>=5,'Chega ao Dragon Realm',25000]
+];
+const achDefs = [
+  ['First steps',s=>s.clicks>=1,'Faz o primeiro click'],
+  ['Clicker',s=>s.clicks>=100,'100 clicks'],
+  ['Super clicker',s=>s.clicks>=1000,'1.000 clicks'],
+  ['Rich explorer',s=>s.totalCoins>=100000,'Ganha 100K coins'],
+  ['Millionaire',s=>s.totalCoins>=1000000,'Ganha 1M coins'],
+  ['Pet lover',s=>s.pets.length>=5,'Coleciona 5 pets'],
+  ['Reborn',s=>s.rebirths>=1,'Faz um Rebirth'],
+  ['World hopper',s=>s.world>=3,'Alcança o 4º mundo'],
+  ['Combo legend',s=>s.maxCombo>=30,'Combo de 30'],
+  ['Infinity',s=>s.world>=8,'Chega ao Infinity Core']
+];
+const fresh = () => ({
+  coins:0,gems:0,power:1,clicks:0,totalCoins:0,crystals:0,xp:0,level:1,rebirths:0,world:0,
+  miners:[0,0,0,0,0,0,0,0],pets:[],equipped:[],perks:0,gemPower:0,
+  questClaims:[],achClaims:[],daily:'',name:'Explorer',sound:true,
+  x:550,y:420,last:Date.now(),maxCoins:0,worldsUnlocked:[0],
+  maxCombo:0,crits:0,tutorialSeen:false,lang:'pt'
+});
+let s;
+try { s = {...fresh(), ...JSON.parse(localStorage.getItem('infinitySim2Save')||localStorage.getItem('infinitySimSave')||'{}')}; }
+catch(e){ s = fresh(); }
+s.miners = s.miners || [0,0,0,0,0,0,0,0];
+while(s.miners.length < 8) s.miners.push(0);
+s.pets = s.pets || [];
+s.equipped = s.equipped || [];
+s.worldsUnlocked = s.worldsUnlocked || [0];
+s.maxCombo = s.maxCombo || 0;
+s.crits = s.crits || 0;
+s.tutorialSeen = !!s.tutorialSeen;
+s.lang = s.lang || 'pt';
+let lang = s.lang;
+let toastTimer=0, keys={}, lastTick=Date.now(), audio=null;
+let combo=0, comboTimer=0, particles=[], shake=0;
+function save(){
+  s.last = Date.now();
+  localStorage.setItem('infinitySim2Save', JSON.stringify(s));
+  const ind = $('saveInd');
+  ind.classList.add('show');
+  setTimeout(()=>ind.classList.remove('show'), 1000);
+}
+function say(t){
+  const el = $('toast');
+  el.textContent = t;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=>el.classList.remove('show'), 2200);
+}
+function sound(f=480, type='sine', dur=0.09){
+  if(!s.sound) return;
+  try{
+    audio = audio || new (window.AudioContext||window.webkitAudioContext)();
+    const o = audio.createOscillator(), g = audio.createGain();
+    o.frequency.value = f; o.type = type;
+    g.gain.setValueAtTime(0.04, audio.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, audio.currentTime+dur);
+    o.connect(g); g.connect(audio.destination);
+    o.start(); o.stop(audio.currentTime+dur+0.02);
+  }catch(e){}
+}
+function petMulti(){
+  let m = 1;
+  const counts = {};
+  s.equipped.forEach(id => { counts[id] = (counts[id]||0)+1; });
+  Object.entries(counts).forEach(([id,cnt])=>{
+    const base = petDefs[id]?.[3] || 1;
+    m *= base * (1 + (cnt-1)*0.08);
+  });
+  return m;
+}
+function multi(){
+  return worlds[s.world].mult * (1+s.rebirths*0.55) * (1+s.perks*0.12) * (1+s.gemPower*0.22) * petMulti();
+}
+function cps(){
+  return s.miners.reduce((v,n,i)=>v+n*(miners[i]?.[3]||0),0) * multi();
+}
+function add(n){
+  if(!Number.isFinite(n)||n<=0) return;
+  s.coins += n; s.totalCoins += n;
+  s.maxCoins = Math.max(s.maxCoins, s.coins);
+  s.xp += Math.max(1, n*0.011);
+  while(s.xp >= s.level*100){
+    s.xp -= s.level*100; s.level++;
+    say(lang==='pt'?`🎉 Level up! Nível ${s.level}`:`🎉 Level up! Level ${s.level}`);
+    sound(700,'triangle',0.15);
+  }
+}
+function spawnParticles(x,y,color,count=8){
+  for(let i=0;i<count;i++){
+    particles.push({x,y,vx:(Math.random()-0.5)*8,vy:(Math.random()-0.5)*8-2,life:1,color,size:2+Math.random()*4});
+  }
+}
+function mine(x,y){
+  const now = Date.now();
+  if(now - comboTimer < 700) combo++;
+  else combo = 1;
+  comboTimer = now;
+  s.maxCombo = Math.max(s.maxCombo, combo);
+  const critChance = Math.min(0.35, 0.06 + combo*0.012 + s.power*0.001);
+  const isCrit = Math.random() < critChance;
+  if(isCrit){
+    s.crits++;
+    shake = 8;
+    $('critFlash').style.opacity = '0.22';
+    setTimeout(()=>$('critFlash').style.opacity='0', 60);
+    sound(900+Math.random()*200,'square',0.08);
+  } else {
+    sound(380+Math.random()*280);
+  }
+  let val = s.power * multi() * worlds[s.world].value * (1+Math.random()*0.2);
+  if(isCrit) val *= 2.2 + Math.random()*0.8;
+  if(combo >= 5) val *= 1 + Math.min(1.5, (combo-4)*0.08);
+  add(val); s.clicks++; s.crystals++;
+  floatText(x, y, (isCrit?'CRIT! ':'')+'+'+fmt(val), isCrit);
+  spawnParticles(x, y, worlds[s.world].crystal, isCrit?14:7);
+  if(combo >= 3){
+    const el = $('comboText');
+    el.textContent = `x${combo} COMBO!`;
+    el.classList.add('show');
+    clearTimeout(el._t);
+    el._t = setTimeout(()=>el.classList.remove('show'), 600);
+  }
+  update(); save();
+}
+function floatText(x,y,t,crit=false){
+  const c = $('world').getBoundingClientRect();
+  const el = document.createElement('div');
+  el.className = 'float-num';
+  el.textContent = t;
+  el.style.cssText = `left:${c.left+x/1100*c.width}px;top:${c.top+y/620*c.height}px;color:${crit?'#fbbf24':'#fff'};font-size:${crit?'18px':'14px'};text-shadow:0 2px 10px ${crit?'#ff0':'#004d65'};`;
+  document.body.append(el);
+  setTimeout(()=>el.remove(), 900);
+}
+const canvas = $('world'), ctx = canvas.getContext('2d');
+let shards = [];
+function rand(a,b){ return a+Math.random()*(b-a); }
+function initShards(){
+  shards = [];
+  for(let i=0;i<20;i++) shards.push({x:rand(160,950),y:rand(275,540),r:rand(10,19),phase:rand(0,6.28),taken:false});
+}
+initShards();
+function poly(pts,fill,stroke){
+  ctx.beginPath();
+  pts.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));
+  ctx.closePath(); ctx.fillStyle=fill; ctx.fill();
+  if(stroke){ ctx.strokeStyle=stroke; ctx.lineWidth=1.5; ctx.stroke(); }
+}
+function isoBox(x,y,w,h,d,top,s1,s2){
+  poly([[x,y],[x+w,y-h*.5],[x+w+d,y],[x+d,y+h*.5]],top);
+  poly([[x,y],[x+d,y+h*.5],[x+d,y+h*.5+h],[x,y+h]],s1);
+  poly([[x+d,y+h*.5],[x+w+d,y],[x+w+d,y+h],[x+d,y+h*.5+h]],s2);
+}
+function draw(){
+  const W=1100, H=620, world=worlds[s.world];
+  ctx.save();
+  if(shake>0){ ctx.translate((Math.random()-0.5)*shake,(Math.random()-0.5)*shake); shake*=0.85; if(shake<0.5) shake=0; }
+  ctx.clearRect(-10,-10,W+20,H+20);
+  const sky = ctx.createLinearGradient(0,0,0,340);
+  sky.addColorStop(0, world.sky);
+  sky.addColorStop(1, (world.sky==='#1a1030'||world.sky==='#0a1a2a')?'#0a0a18':'#e5f5ff');
+  ctx.fillStyle = sky; ctx.fillRect(0,0,W,H);
+  if(s.world>=6){
+    for(let i=0;i<40;i++){
+      const x=(i*97+Date.now()/80)%1100, y=30+(i*53)%280;
+      ctx.fillStyle=`rgba(255,255,255,${0.3+Math.sin(Date.now()/400+i)*0.3})`;
+      ctx.fillRect(x,y,2,2);
+    }
+  }
+  for(let i=0;i<5;i++){
+    const x=(i*250+80+(Date.now()/90*(i%2?1:-1))%1300)%1200-50;
+    const y=60+(i%3)*42;
+    ctx.fillStyle=s.world>=6?'#ffffff22':'#ffffff88';
+    ctx.beginPath(); ctx.arc(x,y,22,0,7); ctx.arc(x+25,y-8,28,0,7); ctx.arc(x+52,y,20,0,7); ctx.fill();
+  }
+  poly([[80,330],[550,190],[1020,330],[550,500]],world.color);
+  poly([[80,330],[550,500],[550,570],[100,395]],'#2a4a3a');
+  poly([[550,500],[1020,330],[1000,400],[550,570]],'#1e3a2e');
+  poly([[420,340],[550,300],[700,360],[550,420]],'#c9b27d');
+  poly([[420,340],[550,300],[700,360],[550,420]],null,'#fff4c2');
+  for(let i=0;i<8;i++){
+    const x=145+i*112, y=300+(i%3)*45;
+    isoBox(x,y,18,18,12,'#93613d','#77472f','#5e392a');
+    poly([[x-17,y-4],[x+9,y-27],[x+36,y-4],[x+10,y+15]],'#2e9b67');
+    poly([[x-10,y-20],[x+10,y-42],[x+30,y-20],[x+10,y-5]],'#48c77b');
+  }
+  const pp = 1+Math.sin(Date.now()/400)*0.08;
+  ctx.fillStyle='#9e72ff33';
+  ctx.beginPath(); ctx.ellipse(870,330,55*pp,18,0,0,Math.PI*2); ctx.fill();
+  ctx.strokeStyle='#cba8ff'; ctx.lineWidth=7;
+  ctx.beginPath(); ctx.ellipse(870,285,35*pp,58*pp,0,0,Math.PI*2); ctx.stroke();
+  ctx.fillStyle='#fff'; ctx.font='bold 12px Outfit,system-ui'; ctx.textAlign='center';
+  ctx.fillText(s.world===worlds.length-1?'INFINITY PORTAL':'WORLD PORTAL',870,365);
+  shards.forEach(sh=>{
+    if(sh.taken) return;
+    const bob=Math.sin(Date.now()/350+sh.phase)*6;
+    ctx.save(); ctx.translate(sh.x,sh.y+bob);
+    ctx.shadowColor=world.crystal; ctx.shadowBlur=18;
+    poly([[0,-sh.r*1.7],[sh.r*.75,-sh.r*.25],[sh.r*.5,sh.r],[0,sh.r*1.25],[-sh.r*.6,sh.r*.35]],world.crystal,'#fff');
+    ctx.restore();
+  });
+  const px=s.x, py=s.y;
+  ctx.fillStyle='#0003'; ctx.beginPath(); ctx.ellipse(px,py+23,25,9,0,0,7); ctx.fill();
+  isoBox(px-15,py-1,13,12,8,'#2c4c91','#203d7b','#162c62');
+  isoBox(px+1,py-1,13,12,8,'#2c4c91','#203d7b','#162c62');
+  isoBox(px-20,py-38,35,24,12,'#3d9ee9','#2878bb','#1f5e9b');
+  isoBox(px-18,py-70,32,22,10,'#ffd0a1','#e7aa7e','#c78b65');
+  ctx.fillStyle='#45332d'; ctx.fillRect(px-19,py-76,34,8);
+  ctx.fillStyle='#17233d'; ctx.fillRect(px-9,py-60,4,4); ctx.fillRect(px+4,py-60,4,4);
+  s.equipped.slice(0,3).forEach((id,i)=>{
+    const xx=px-42-i*24, yy=py+Math.sin(Date.now()/220+i)*6-14;
+    ctx.font='26px serif'; ctx.textAlign='center';
+    ctx.fillText(petDefs[id]?.[1]||'?',xx,yy);
+  });
+  for(let i=0;i<14;i++){
+    const x=(i*77+Date.now()/55)%1100, y=110+(i*37)%380;
+    ctx.fillStyle='#ffffff55'; ctx.fillRect(x,y,2.5,2.5);
+  }
+  particles = particles.filter(p=>{
+    p.x+=p.vx; p.y+=p.vy; p.vy+=0.15; p.life-=0.025;
+    if(p.life<=0) return false;
+    ctx.globalAlpha=p.life; ctx.fillStyle=p.color;
+    ctx.beginPath(); ctx.arc(p.x,p.y,p.size*p.life,0,Math.PI*2); ctx.fill();
+    ctx.globalAlpha=1; return true;
+  });
+  ctx.restore();
+  requestAnimationFrame(draw);
+}
+requestAnimationFrame(draw);
+canvas.addEventListener('click',e=>{
+  const r=canvas.getBoundingClientRect();
+  const x=(e.clientX-r.left)/r.width*1100, y=(e.clientY-r.top)/r.height*620;
+  let hit=-1;
+  shards.forEach((sh,i)=>{ if(!sh.taken&&Math.hypot(sh.x-x,sh.y-y)<38) hit=i; });
+  if(hit>=0){
+    shards[hit].taken=true; mine(x,y);
+    setTimeout(()=>{ shards[hit].x=rand(160,950); shards[hit].y=rand(275,540); shards[hit].taken=false; },1600);
+  } else mine(x,y);
+});
+canvas.addEventListener('touchstart',e=>{
+  e.preventDefault();
+  const t=e.changedTouches[0], r=canvas.getBoundingClientRect();
+  const x=(t.clientX-r.left)/r.width*1100, y=(t.clientY-r.top)/r.height*620;
+  let hit=-1;
+  shards.forEach((sh,i)=>{ if(!sh.taken&&Math.hypot(sh.x-x,sh.y-y)<42) hit=i; });
+  if(hit>=0){
+    shards[hit].taken=true; mine(x,y);
+    setTimeout(()=>{ shards[hit].x=rand(160,950); shards[hit].y=rand(275,540); shards[hit].taken=false; },1600);
+  } else mine(x,y);
+},{passive:false});
+document.addEventListener('keydown',e=>{
+  keys[e.key.toLowerCase()]=true;
+  if(e.code==='Space'){ e.preventDefault(); mine(s.x,s.y-40); }
+});
+document.addEventListener('keyup',e=>{ keys[e.key.toLowerCase()]=false; });
+function move(){
+  const sp=3.4;
+  if(keys.a||keys.arrowleft) s.x-=sp;
+  if(keys.d||keys.arrowright) s.x+=sp;
+  if(keys.w||keys.arrowup) s.y-=sp;
+  if(keys.s||keys.arrowdown) s.y+=sp;
+  s.x=Math.max(120,Math.min(990,s.x));
+  s.y=Math.max(270,Math.min(535,s.y));
+}
+function buyMiner(i){
+  const cost=Math.floor(miners[i][2]*Math.pow(1.21,s.miners[i]));
+  if(s.coins<cost) return;
+  s.coins-=cost; s.miners[i]++;
+  say(`🤖 ${miners[i][0]}!`); sound(650); update(); save();
+}
+function buyClick(){
+  const cost=Math.floor(35*Math.pow(1.68,s.power-1));
+  if(s.coins<cost) return;
+  s.coins-=cost; s.power++;
+  say(lang==='pt'?'⚡ Click power +1!':'⚡ Click power +1!'); update(); save();
+}
+function buyPerk(){
+  const cost=Math.floor(800*Math.pow(2.05,s.perks));
+  if(s.coins<cost) return;
+  s.coins-=cost; s.perks++; update(); save();
+}
+function hatch(i){
+  const egg=eggs[i];
+  if(s.coins<egg[1]) return;
+  s.coins-=egg[1];
+  let roll=Math.random(), id;
+  if(roll<0.025) id=egg[2][egg[2].length-1];
+  else if(roll<0.12) id=egg[2][Math.min(egg[2].length-1,Math.floor(egg[2].length*0.7))];
+  else id=egg[2][Math.floor(Math.random()*egg[2].length)];
+  s.pets.push(id);
+  if(s.equipped.length<3) s.equipped.push(id);
+  say(`🥚 ${petDefs[id][1]} ${petDefs[id][0]}!`); sound(820,'triangle',0.12); update(); save();
+}
+function equip(id){
+  if(s.equipped.includes(id)) s.equipped=s.equipped.filter(x=>x!==id);
+  else if(s.equipped.length<3) s.equipped.push(id);
+  else say(lang==='pt'?'Só 3 pets!':'Only 3 pets!');
+  update(); save();
+}
+function travel(i){
+  if(i===s.world) return;
+  if(s.worldsUnlocked.includes(i)||s.coins>=worlds[i].cost){
+    if(!s.worldsUnlocked.includes(i)){ s.coins-=worlds[i].cost; s.worldsUnlocked.push(i); }
+    s.world=i; s.x=550; s.y=420; initShards();
+    say(`🌎 ${worlds[i].name}!`); update(); save();
+  } else say((lang==='pt'?'Faltam ':'Need ')+fmt(worlds[i].cost-s.coins)+' coins');
+}
+function rebirth(){
+  if(s.coins<100000) return;
+  const gain=Math.max(1,Math.floor(Math.sqrt(s.coins/90000)));
+  s.gems+=gain; s.rebirths++;
+  s.coins=0; s.power=1; s.miners=[0,0,0,0,0,0,0,0]; s.perks=0;
+  s.world=0; s.xp=0; s.level=1; s.worldsUnlocked=[0]; initShards();
+  say(`♻️ Rebirth! +${gain} gems`); sound(500,'sawtooth',0.2); update(); save();
+}
+function gemUpgrade(){
+  const cost=10*(s.gemPower+1);
+  if(s.gems<cost) return;
+  s.gems-=cost; s.gemPower++;
+  say(lang==='pt'?'💎 Upgrade permanente!':'💎 Permanent upgrade!'); update(); save();
+}
+function claimDaily(){
+  const day=new Date().toISOString().slice(0,10);
+  if(s.daily===day) return;
+  const reward=1500+s.level*300+s.rebirths*500;
+  s.daily=day; add(reward); s.gems+=3;
+  say(`🎁 +${fmt(reward)} coins + 3 gems!`); update(); save();
+}
+function claimQuest(i){
+  if(s.questClaims.includes(i)||!questDefs[i][1](s)) return;
+  s.questClaims.push(i); add(questDefs[i][3]);
+  say('Quest! +'+fmt(questDefs[i][3])); update(); save();
+}
+function update(){
+  $('coins').textContent=fmt(s.coins);
+  $('gems').textContent=fmt(s.gems);
+  $('power').textContent=fmt(s.power*multi());
+  $('cps').textContent=fmt(cps());
+  $('level').textContent=s.level;
+  $('worldName').textContent=worlds[s.world].name;
+  $('worldTag').textContent=worlds[s.world].tag;
+  $('playerName').textContent=s.name||'Explorer';
+  $('clicks').textContent=fmt(s.clicks);
+  $('rebirths').textContent=s.rebirths;
+  $('collected').textContent=fmt(s.crystals);
+  $('petCount').textContent=s.pets.length;
+  $('xpbar').style.width=(s.xp/(s.level*100)*100)+'%';
+  $('xptext').textContent=fmt(s.xp)+' / '+(s.level*100)+' XP';
+  let activeQ=questDefs.findIndex((q,i)=>!s.questClaims.includes(i));
+  if(activeQ<0) activeQ=0;
+  const q=questDefs[activeQ];
+  $('objective').textContent=q[2];
+  let prog=0, max=25;
+  if(activeQ===0){prog=Math.min(25,s.crystals);max=25;}
+  else if(activeQ===1){prog=Math.min(100,s.clicks);max=100;}
+  else if(activeQ===2){prog=Math.min(5,s.miners.reduce((a,b)=>a+b,0));max=5;}
+  else if(activeQ===3){prog=Math.min(3,s.pets.length);max=3;}
+  else if(activeQ===4){prog=Math.min(2,s.world);max=2;}
+  else if(activeQ===5){prog=Math.min(15,s.maxCombo);max=15;}
+  else if(activeQ===6){prog=Math.min(50,s.crits);max=50;}
+  else if(activeQ===7){prog=Math.min(5,s.world);max=5;}
+  $('objectiveProgress').textContent=prog+' / '+max;
+  $('objectiveBar').style.width=(prog/max*100)+'%';
+  const clickCost=Math.floor(35*Math.pow(1.68,s.power-1));
+  $('clickUpgrades').innerHTML=`<div class="row"><div class="info"><strong>Power glove</strong><small>+1 base · Atual: ${s.power}</small></div>
+    <button class="btn sm" ${s.coins<clickCost?'disabled':''} onclick="buyClick()">${fmt(clickCost)}</button></div>`;
+  $('miners').innerHTML=miners.map((m,i)=>{
+    const cost=Math.floor(m[2]*Math.pow(1.21,s.miners[i]));
+    return `<div class="row"><div class="info"><strong>${m[1]} ${m[0]} <span class="badge">x${s.miners[i]}</span></strong>
+      <small>+${m[3]}/sec cada</small></div>
+      <button class="btn sm" ${s.coins<cost?'disabled':''} onclick="buyMiner(${i})">${fmt(cost)}</button></div>`;
+  }).join('');
+  const pc=Math.floor(800*Math.pow(2.05,s.perks));
+  $('perks').innerHTML=`<div class="row"><div class="info"><strong>✨ Lucky charm · Nv ${s.perks}</strong>
+    <small>+12% ganhos globais</small></div>
+    <button class="btn sm" ${s.coins<pc?'disabled':''} onclick="buyPerk()">${fmt(pc)}</button></div>`;
+  const eggIcons=['🥚','💠','🌌','🔮'];
+  $('eggs').innerHTML=eggs.map((e,i)=>`
+    <div class="pet-card">
+      <div class="emoji">${eggIcons[i]}</div>
+      <b>${e[0]}</b>
+      <small>${e[2].map(id=>petDefs[id][0]).join(', ')}</small>
+      <div style="margin-top:8px"><button class="btn sm" ${s.coins<e[1]?'disabled':''} onclick="hatch(${i})">${fmt(e[1])}</button></div>
+    </div>`).join('');
+  if(s.pets.length){
+    const unique=[...new Set(s.pets)];
+    $('petsOwned').innerHTML=unique.map(id=>{
+      const count=s.pets.filter(x=>x===id).length;
+      const rarity=(petDefs[id][2]||'Common').toLowerCase();
+      return `<div class="pet-card rarity-${rarity}">
+        <div class="emoji">${petDefs[id][1]}</div>
+        <b>${petDefs[id][0]} ${count>1?'x'+count:''}</b>
+        <small>${petDefs[id][2]} · x${petDefs[id][3]}</small>
+        <div style="margin-top:6px">
+          <button class="btn sm ${s.equipped.includes(id)?'green':'ghost'}" onclick="equip(${id})">
+            ${s.equipped.includes(id)?'Equipado':'Equipar'}
+          </button>
+        </div>
+      </div>`;
+    }).join('');
+  } else {
+    $('petsOwned').innerHTML='<p class="muted">Ainda não tens pets. Abre um ovo!</p>';
+  }
+  $('worldList').innerHTML=worlds.map((w,i)=>`
+    <div class="row">
+      <div class="info"><strong>${w.tag}</strong><small>Mult x${w.mult} · Valor ${w.value}</small></div>
+      <button class="btn sm" ${i===s.world?'disabled':(!s.worldsUnlocked.includes(i)&&s.coins<w.cost)?'disabled':''}
+        onclick="travel(${i})">
+        ${i===s.world?'Atual':s.worldsUnlocked.includes(i)?'Viajar':'Unlock · '+fmt(w.cost)}
+      </button>
+    </div>`).join('');
+  $('questList').innerHTML=questDefs.map((q,i)=>{
+    const done=q[1](s), claimed=s.questClaims.includes(i);
+    return `<div class="row"><div class="info"><strong>${q[0]}</strong><small>${q[2]} · ${fmt(q[3])}</small></div>
+      <button class="btn sm" ${!done||claimed?'disabled':''} onclick="claimQuest(${i})">
+        ${claimed?'Feito':done?'Reclamar':'Em progresso'}
+      </button></div>`;
+  }).join('');
+  $('achievements').innerHTML=achDefs.map((a,i)=>{
+    const done=a[1](s);
+    if(done && !s.achClaims.includes(i)){ s.achClaims.push(i); add(500+i*200); }
+    return `<div class="row"><div class="info"><strong>${done?'🏆':'🔒'} ${a[0]}</strong><small>${a[2]}</small></div>
+      <span class="badge">${done?'Desbloqueado':'Bloqueado'}</span></div>`;
+  }).join('');
+  const gain=Math.max(0,Math.floor(Math.sqrt(s.coins/90000)));
+  $('rebirthGain').textContent=gain;
+  $('rebirthMulti').textContent='x'+(1+s.rebirths*0.55).toFixed(2);
+  $('rebirthBtn').disabled=s.coins<100000;
+  const gCost=10*(s.gemPower+1);
+  $('gemUpgrades').innerHTML=`<div class="row"><div class="info"><strong>Gem Core · Nv ${s.gemPower}</strong>
+    <small>+22% ganhos globais</small></div>
+    <button class="btn sm" ${s.gems<gCost?'disabled':''} onclick="gemUpgrade()">${gCost} 💎</button></div>`;
+  const uniquePets=[...new Set(s.pets)];
+  $('inventoryItems').innerHTML=uniquePets.length
+    ? uniquePets.map(id=>`<div class="inv-slot">${petDefs[id][1]}<br><b>${petDefs[id][0]}</b><br><small>x${s.pets.filter(x=>x===id).length}</small></div>`).join('')
+    : '<span class="muted">Vazio</span>';
+  $('lifeStats').innerHTML=`
+    <div class="row"><div class="info"><strong>Total coins</strong></div><b>${fmt(s.totalCoins)}</b></div>
+    <div class="row"><div class="info"><strong>Melhor saldo</strong></div><b>${fmt(s.maxCoins)}</b></div>
+    <div class="row"><div class="info"><strong>Mundos</strong></div><b>${s.worldsUnlocked.length}</b></div>
+    <div class="row"><div class="info"><strong>Max combo</strong></div><b>${s.maxCombo}</b></div>
+    <div class="row"><div class="info"><strong>Críticos</strong></div><b>${fmt(s.crits)}</b></div>
+    <div class="row"><div class="info"><strong>Rebirths</strong></div><b>${s.rebirths}</b></div>`;
+  const today=new Date().toISOString().slice(0,10);
+  $('dailyBtn').disabled=s.daily===today;
+  $('dailyBtn').textContent=s.daily===today?(lang==='pt'?'Já reclamado':'Already claimed'):(lang==='pt'?'Reclamar bónus':'Claim bonus');
+}
+window.buyMiner=buyMiner; window.buyClick=buyClick; window.buyPerk=buyPerk;
+window.hatch=hatch; window.equip=equip; window.travel=travel;
+window.gemUpgrade=gemUpgrade; window.claimQuest=claimQuest;
+$('tabs').addEventListener('click',e=>{
+  const b=e.target.closest('[data-page]');
+  if(!b) return;
+  document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x===b));
+  document.querySelectorAll('.page').forEach(x=>x.classList.toggle('active',x.id===b.dataset.page));
+});
+$('dailyBtn').onclick=claimDaily;
+$('rebirthBtn').onclick=rebirth;
+$('saveBtn').onclick=()=>{ save(); say(lang==='pt'?'Guardado!':'Saved!'); };
+$('soundBtn').onclick=()=>{ s.sound=!s.sound; $('soundBtn').textContent=s.sound?'🔊':'🔇'; save(); };
+$('nameInput').value=s.name||'Explorer';
+$('nameInput').onchange=e=>{ s.name=e.target.value.trim().slice(0,16)||'Explorer'; update(); save(); };
+$('resetBtn').onclick=()=>{
+  if(confirm(lang==='pt'?'Apagar todo o progresso?':'Delete all progress?')){
+    localStorage.removeItem('infinitySim2Save');
+    localStorage.removeItem('infinitySimSave');
+    location.reload();
+  }
+};
+$('exportBtn').onclick=()=>{
+  const data=btoa(unescape(encodeURIComponent(JSON.stringify(s))));
+  navigator.clipboard.writeText(data).then(()=>say('Save copiado!')).catch(()=>prompt('Copia:',data));
+};
+$('importBtn').onclick=()=>{
+  const raw=prompt(lang==='pt'?'Cola o save:':'Paste save:');
+  if(!raw) return;
+  try{
+    const data=JSON.parse(decodeURIComponent(escape(atob(raw.trim()))));
+    if(data&&typeof data.coins==='number'){ Object.assign(s,data); save(); update(); say('Importado!'); location.reload(); }
+    else throw 0;
+  }catch(e){ say('Save inválido'); }
+};
+$('langBtn').onclick=()=>{
+  lang=lang==='pt'?'en':'pt'; s.lang=lang;
+  $('langBtn').textContent=lang.toUpperCase(); save(); update();
+};
+if(!s.tutorialSeen) $('tutorial').classList.add('show');
+$('tutorialClose').onclick=()=>{ s.tutorialSeen=true; $('tutorial').classList.remove('show'); save(); };
+const offline=Math.min(12*3600,Math.max(0,(Date.now()-(s.last||Date.now()))/1000));
+if(offline>20){
+  const earned=cps()*offline*0.65;
+  if(earned>0){ add(earned); say((lang==='pt'?'Bem-vindo! +':'+')+fmt(earned)+' offline'); }
+}
+$('soundBtn').textContent=s.sound?'🔊':'🔇';
+$('langBtn').textContent=lang.toUpperCase();
+update(); save();
+setInterval(()=>{
+  const now=Date.now(), dt=Math.min(2,(now-lastTick)/1000);
+  lastTick=now; move();
+  const inc=cps()*dt;
+  if(inc>0) add(inc);
+  update();
+  if(now%5000<1100) save();
+},1000);
+})();
+</script>
+</body>
+</html>
