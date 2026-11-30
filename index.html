@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>INFINITY SIMULATOR 2.0</title>
+<title>INFINITY SIMULATOR 2.2</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700;800;900&display=swap" rel="stylesheet">
 <style>
@@ -520,8 +520,14 @@ main {
 }
 .modal-box li { margin-bottom: 6px; }
 @keyframes floatUp {
-  0% { opacity: 1; transform: translateY(0) scale(1); }
-  100% { opacity: 0; transform: translateY(-70px) scale(1.25); }
+  0% { opacity: 1; transform: translateY(0) scale(0.6); }
+  15% { opacity: 1; transform: translateY(-12px) scale(1.25); }
+  100% { opacity: 0; transform: translateY(-85px) scale(1.1); }
+}
+@keyframes comboPulse {
+  0% { transform: translate(-50%,-50%) scale(0.5); opacity: 0; }
+  20% { transform: translate(-50%,-50%) scale(1.15); opacity: 1; }
+  100% { transform: translate(-50%,-50%) scale(1); opacity: 0; }
 }
 .float-num {
   position: fixed;
@@ -578,7 +584,7 @@ input[type="text"]:focus { border-color: var(--cyan); }
 <header>
   <div class="brand">
     <div class="logo">🧱</div>
-    <div><span>INFINITY</span> SIMULATOR <span class="ver">2.0</span><span class="save-flash" id="saveInd">💾</span></div>
+    <div><span>INFINITY</span> SIMULATOR <span class="ver">2.2</span><span class="save-flash" id="saveInd">💾</span></div>
   </div>
   <div class="hud">
     <div class="stat coins"><small>Coins</small><b id="coins">0</b></div>
@@ -849,7 +855,7 @@ s.tutorialSeen = !!s.tutorialSeen;
 s.lang = s.lang || 'pt';
 let lang = s.lang;
 let toastTimer=0, keys={}, lastTick=Date.now(), audio=null;
-let combo=0, comboTimer=0, particles=[], shake=0;
+let combo=0, comboTimer=0, particles=[], shake=0, hitstopUntil=0;
 function save(){
   s.last = Date.now();
   localStorage.setItem('infinitySim2Save', JSON.stringify(s));
@@ -903,9 +909,20 @@ function add(n){
     sound(700,'triangle',0.15);
   }
 }
-function spawnParticles(x,y,color,count=8){
-  for(let i=0;i<count;i++){
-    particles.push({x,y,vx:(Math.random()-0.5)*8,vy:(Math.random()-0.5)*8-2,life:1,color,size:2+Math.random()*4});
+function spawnParticles(x,y,color,count=8,crit=false){
+  const n = crit ? count*2 : count;
+  for(let i=0;i<n;i++){
+    const angle = Math.random()*Math.PI*2;
+    const speed = (crit?6:3) + Math.random()*(crit?10:6);
+    particles.push({
+      x, y,
+      vx: Math.cos(angle)*speed,
+      vy: Math.sin(angle)*speed - (crit?3:1.5),
+      life: 1,
+      color: crit && Math.random()>0.5 ? '#fbbf24' : color,
+      size: (crit?3:2) + Math.random()*(crit?6:4),
+      grav: crit ? 0.22 : 0.15
+    });
   }
 }
 function mine(x,y){
@@ -918,36 +935,40 @@ function mine(x,y){
   const isCrit = Math.random() < critChance;
   if(isCrit){
     s.crits++;
-    shake = 8;
-    $('critFlash').style.opacity = '0.22';
-    setTimeout(()=>$('critFlash').style.opacity='0', 60);
-    sound(900+Math.random()*200,'square',0.08);
+    shake = 14 + Math.min(8, combo*0.5);
+    hitstopUntil = Date.now() + 55; // short hitstop
+    $('critFlash').style.opacity = '0.28';
+    setTimeout(()=>$('critFlash').style.opacity='0', 70);
+    sound(920+Math.random()*180,'square',0.1);
   } else {
+    shake = Math.min(6, 2 + combo*0.3);
     sound(380+Math.random()*280);
   }
   let val = s.power * multi() * worlds[s.world].value * (1+Math.random()*0.2);
   if(isCrit) val *= 2.2 + Math.random()*0.8;
-  if(combo >= 5) val *= 1 + Math.min(1.5, (combo-4)*0.08);
+  if(combo >= 3) val *= 1 + Math.min(2.2, (combo-2)*0.11);
   add(val); s.clicks++; s.crystals++;
-  floatText(x, y, (isCrit?'CRIT! ':'')+'+'+fmt(val), isCrit);
-  spawnParticles(x, y, worlds[s.world].crystal, isCrit?14:7);
+  floatText(x, y, (isCrit?'CRIT! ':'')+'+'+fmt(val), isCrit, combo);
+  spawnParticles(x, y, worlds[s.world].crystal, isCrit?16:9, isCrit);
   if(combo >= 3){
     const el = $('comboText');
-    el.textContent = `x${combo} COMBO!`;
+    el.textContent = combo >= 15 ? `x${combo} INSANE!` : combo >= 10 ? `x${combo} CRAZY!` : `x${combo} COMBO!`;
     el.classList.add('show');
     clearTimeout(el._t);
     el._t = setTimeout(()=>el.classList.remove('show'), 600);
   }
   update(); save();
 }
-function floatText(x,y,t,crit=false){
+function floatText(x,y,t,crit=false,combo=1){
   const c = $('world').getBoundingClientRect();
   const el = document.createElement('div');
   el.className = 'float-num';
   el.textContent = t;
-  el.style.cssText = `left:${c.left+x/1100*c.width}px;top:${c.top+y/620*c.height}px;color:${crit?'#fbbf24':'#fff'};font-size:${crit?'18px':'14px'};text-shadow:0 2px 10px ${crit?'#ff0':'#004d65'};`;
+  const size = crit ? 20 + Math.min(10,combo) : 13 + Math.min(6,combo*0.4);
+  const col = crit ? '#fbbf24' : (combo>=8 ? '#f472b6' : combo>=5 ? '#a78bfa' : '#fff');
+  el.style.cssText = `left:${c.left+x/1100*c.width}px;top:${c.top+y/640*c.height}px;color:${col};font-size:${size}px;text-shadow:0 2px 12px ${crit?'#f59e0b':'#0ea5e9'},0 0 20px ${crit?'#fbbf2488':'transparent'};font-weight:900;`;
   document.body.append(el);
-  setTimeout(()=>el.remove(), 900);
+  setTimeout(()=>el.remove(), 950);
 }
 const canvas = $('world'), ctx = canvas.getContext('2d');
 let shards = [];
@@ -1012,7 +1033,7 @@ function draw(){
     if(sh.taken) return;
     const bob=Math.sin(Date.now()/350+sh.phase)*6;
     ctx.save(); ctx.translate(sh.x,sh.y+bob);
-    ctx.shadowColor=world.crystal; ctx.shadowBlur=18;
+    ctx.shadowColor=world.crystal; ctx.shadowBlur=22 + Math.sin(Date.now()/300+sh.phase)*6;
     poly([[0,-sh.r*1.7],[sh.r*.75,-sh.r*.25],[sh.r*.5,sh.r],[0,sh.r*1.25],[-sh.r*.6,sh.r*.35]],world.crystal,'#fff');
     ctx.restore();
   });
@@ -1029,12 +1050,14 @@ function draw(){
     ctx.font='26px serif'; ctx.textAlign='center';
     ctx.fillText(petDefs[id]?.[1]||'?',xx,yy);
   });
-  for(let i=0;i<14;i++){
-    const x=(i*77+Date.now()/55)%1100, y=110+(i*37)%380;
-    ctx.fillStyle='#ffffff55'; ctx.fillRect(x,y,2.5,2.5);
+  for(let i=0;i<22;i++){
+    const x=(i*77+Date.now()/50)%1100, y=90+(i*41)%400;
+    const a = 0.25 + Math.sin(Date.now()/400+i)*0.25;
+    ctx.fillStyle=`rgba(255,255,255,${a})`;
+    ctx.beginPath(); ctx.arc(x,y,1.2+Math.sin(Date.now()/300+i)*0.8,0,7); ctx.fill();
   }
   particles = particles.filter(p=>{
-    p.x+=p.vx; p.y+=p.vy; p.vy+=0.15; p.life-=0.025;
+    p.x+=p.vx; p.y+=p.vy; p.vy+=(p.grav||0.15); p.life-=0.022;
     if(p.life<=0) return false;
     ctx.globalAlpha=p.life; ctx.fillStyle=p.color;
     ctx.beginPath(); ctx.arc(p.x,p.y,p.size*p.life,0,Math.PI*2); ctx.fill();
