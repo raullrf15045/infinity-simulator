@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>INFINITY SIMULATOR 2.2</title>
+<title>INFINITY SIMULATOR 2.3 — RAGE</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700;800;900&display=swap" rel="stylesheet">
 <style>
@@ -584,7 +584,7 @@ input[type="text"]:focus { border-color: var(--cyan); }
 <header>
   <div class="brand">
     <div class="logo">🧱</div>
-    <div><span>INFINITY</span> SIMULATOR <span class="ver">2.2</span><span class="save-flash" id="saveInd">💾</span></div>
+    <div><span>INFINITY</span> SIMULATOR <span class="ver">2.3</span><span class="save-flash" id="saveInd">💾</span></div>
   </div>
   <div class="hud">
     <div class="stat coins"><small>Coins</small><b id="coins">0</b></div>
@@ -637,6 +637,18 @@ input[type="text"]:focus { border-color: var(--cyan); }
         <p class="muted" style="margin:6px 0 10px;font-size:12px">Reclama todos os dias para coins e gems.</p>
         <button class="btn gold full" id="dailyBtn">Reclamar bónus</button>
       </div>
+      <div class="card">
+        <h3>⚔️ Fúria Espartana</h3>
+        <p class="muted" style="margin:4px 0 8px;font-size:11px">Enche ao clicar. Ativa para poder massivo!</p>
+        <div class="progress-bar-wrap" style="height:12px;margin-bottom:8px">
+          <div class="progress-bar-fill" id="rageBar" style="width:0%;background:linear-gradient(90deg,#ef4444,#f97316,#fbbf24)"></div>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+          <span class="muted" style="font-size:11px" id="rageText">0 / 100</span>
+          <button class="btn sm pink" id="rageBtn" disabled>ATIVAR FÚRIA</button>
+        </div>
+      </div>
+
     </div>
   </div>
   <div class="tabs" id="tabs">
@@ -839,7 +851,7 @@ const fresh = () => ({
   miners:[0,0,0,0,0,0,0,0],pets:[],equipped:[],perks:0,gemPower:0,
   questClaims:[],achClaims:[],daily:'',name:'Explorer',sound:true,
   x:550,y:420,last:Date.now(),maxCoins:0,worldsUnlocked:[0],
-  maxCombo:0,crits:0,tutorialSeen:false,lang:'pt'
+  maxCombo:0,crits:0,tutorialSeen:false,lang:'pt',rage:0,rageActive:0,rageMax:100
 });
 let s;
 try { s = {...fresh(), ...JSON.parse(localStorage.getItem('infinitySim2Save')||localStorage.getItem('infinitySimSave')||'{}')}; }
@@ -850,6 +862,9 @@ s.pets = s.pets || [];
 s.equipped = s.equipped || [];
 s.worldsUnlocked = s.worldsUnlocked || [0];
 s.maxCombo = s.maxCombo || 0;
+s.rage = s.rage || 0;
+s.rageActive = s.rageActive || 0;
+s.rageMax = s.rageMax || 100;
 s.crits = s.crits || 0;
 s.tutorialSeen = !!s.tutorialSeen;
 s.lang = s.lang || 'pt';
@@ -947,7 +962,17 @@ function mine(x,y){
   let val = s.power * multi() * worlds[s.world].value * (1+Math.random()*0.2);
   if(isCrit) val *= 2.2 + Math.random()*0.8;
   if(combo >= 3) val *= 1 + Math.min(2.2, (combo-2)*0.11);
+  // Rage multiplier
+  if (s.rageActive > 0) {
+    val *= 4.5;
+    spawnParticles(x, y, '#ef4444', 12, true);
+  }
   add(val); s.clicks++; s.crystals++;
+  // Fill rage when not active
+  if (s.rageActive <= 0) {
+    const rg = 2.2 + (isCrit ? 5 : 0) + Math.min(4, combo * 0.2);
+    s.rage = Math.min(s.rageMax || 100, (s.rage || 0) + rg);
+  }
   floatText(x, y, (isCrit?'CRIT! ':'')+'+'+fmt(val), isCrit, combo);
   spawnParticles(x, y, worlds[s.world].crystal, isCrit?16:9, isCrit);
   if(combo >= 3){
@@ -1063,6 +1088,17 @@ function draw(){
     ctx.beginPath(); ctx.arc(p.x,p.y,p.size*p.life,0,Math.PI*2); ctx.fill();
     ctx.globalAlpha=1; return true;
   });
+  // Rage visual overlay
+  if (s.rageActive > 0) {
+    ctx.fillStyle = 'rgba(180,20,20,' + (0.08 + Math.sin(Date.now()/100)*0.04) + ')';
+    ctx.fillRect(0,0,1100,640);
+    // Extra red particles
+    for (let i=0;i<6;i++) {
+      const x = Math.random()*1100, y = Math.random()*640;
+      ctx.fillStyle = 'rgba(255,80,40,0.5)';
+      ctx.beginPath(); ctx.arc(x,y,2+Math.random()*3,0,7); ctx.fill();
+    }
+  }
   ctx.restore();
   requestAnimationFrame(draw);
 }
@@ -1282,9 +1318,35 @@ function update(){
     <div class="row"><div class="info"><strong>Críticos</strong></div><b>${fmt(s.crits)}</b></div>
     <div class="row"><div class="info"><strong>Rebirths</strong></div><b>${s.rebirths}</b></div>`;
   const today=new Date().toISOString().slice(0,10);
+  
+  // Rage UI
+  const rage = s.rage || 0;
+  const rageMax = s.rageMax || 100;
+  const rageEl = $('rageBar');
+  const rageTxt = $('rageText');
+  const rageBtn = $('rageBtn');
+  if (rageEl) rageEl.style.width = (rage / rageMax * 100) + '%';
+  if (rageTxt) rageTxt.textContent = s.rageActive > 0 ? ('FÚRIA ' + s.rageActive.toFixed(1) + 's') : (Math.floor(rage) + ' / ' + rageMax);
+  if (rageBtn) {
+    rageBtn.disabled = rage < rageMax || s.rageActive > 0;
+    rageBtn.textContent = s.rageActive > 0 ? 'EM FÚRIA!' : 'ATIVAR FÚRIA';
+  }
+
   $('dailyBtn').disabled=s.daily===today;
   $('dailyBtn').textContent=s.daily===today?(lang==='pt'?'Já reclamado':'Already claimed'):(lang==='pt'?'Reclamar bónus':'Claim bonus');
 }
+
+function activateRage(){
+  if ((s.rage||0) < (s.rageMax||100) || s.rageActive > 0) return;
+  s.rage = 0;
+  s.rageActive = 8; // 8 seconds
+  say('⚔️ FÚRIA ESPARTANA!');
+  sound(200, 'sawtooth', 0.25);
+  shake = 18;
+  update(); save();
+}
+
+window.activateRage=activateRage;
 window.buyMiner=buyMiner; window.buyClick=buyClick; window.buyPerk=buyPerk;
 window.hatch=hatch; window.equip=equip; window.travel=travel;
 window.gemUpgrade=gemUpgrade; window.claimQuest=claimQuest;
@@ -1295,6 +1357,7 @@ $('tabs').addEventListener('click',e=>{
   document.querySelectorAll('.page').forEach(x=>x.classList.toggle('active',x.id===b.dataset.page));
 });
 $('dailyBtn').onclick=claimDaily;
+if($('rageBtn')) $('rageBtn').onclick=activateRage;
 $('rebirthBtn').onclick=rebirth;
 $('saveBtn').onclick=()=>{ save(); say(lang==='pt'?'Guardado!':'Saved!'); };
 $('soundBtn').onclick=()=>{ s.sound=!s.sound; $('soundBtn').textContent=s.sound?'🔊':'🔇'; save(); };
@@ -1339,6 +1402,11 @@ setInterval(()=>{
   lastTick=now; move();
   const inc=cps()*dt;
   if(inc>0) add(inc);
+  // Rage timer
+  if (s.rageActive > 0) {
+    s.rageActive -= dt;
+    if (s.rageActive <= 0) { s.rageActive = 0; say('Fúria terminou.'); }
+  }
   update();
   if(now%5000<1100) save();
 },1000);
